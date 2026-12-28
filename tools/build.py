@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds index.html from tools/content.py. No dependencies."""
-import hashlib, html, pathlib, re, urllib.parse
+"""Builds every page, sitemap.xml and 404.html from tools/content.py. No dependencies."""
+import datetime, hashlib, html, json, pathlib, re, urllib.parse
 from content import *
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 e = html.escape
@@ -72,38 +72,13 @@ ver = hashlib.md5(b"".join((ROOT/f).read_bytes() for f in ("style.css","app.js")
 sprite = "".join(f'<symbol id="i-{k}" viewBox="0 0 24 24">{v}</symbol>' for k,v in ICONS.items())
 DISC = "This is a private community site. It is <strong>not officially run by or affiliated with Gemeinde Ottobrunn</strong>."
 
-page = f'''<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>New in Ottobrunn? A community guide (unofficial)</title>
-<meta name="description" content="Moving to Ottobrunn near Munich? First steps, doctors by specialty, hardware stores, a dog owner’s guide, clubs and useful links. Unofficial community guide.">
-<meta name="theme-color" content="#8f181c">
-<meta property="og:title" content="New in Ottobrunn? Start here">
-<meta property="og:description" content="First steps, doctors, stores, dogs, clubs and useful links. Unofficial community guide.">
-<meta name="format-detection" content="telephone=no">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');try{{var t=localStorage.getItem('ottobrunn-theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
-<link rel="stylesheet" href="style.css?v={ver}">
-</head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">{sprite}</svg>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap">
-<a class="brand" href="#home" aria-label="Ottobrunn.in home"><img src="logo.svg" alt="" width="42" height="42"><span class="wordmark"><span class="wm"><b>Ottobrunn</b><i>.in</i></span><small>Community guide · unofficial</small></span></a>
-<nav class="tabs" aria-label="Main">{tabs}</nav>
-<button type="button" id="theme" class="iconbtn" aria-label="Switch between light and dark">{ico("moon","moon")}{ico("sun","sun")}</button>
-</div></header>
-<main id="main" tabindex="-1">
-
-<section class="page" id="home">
+sections = f'''<section class="page" id="home">
 <div class="scene" aria-hidden="true"></div>
 <div class="wrap">
 <div class="hero"><div class="accent"></div><p class="hello">Servus and welcome</p>
 <h1>Hello, expats of Ottobrunn!</h1>
 <p class="lead">New here or long settled, you’re among friends.</p>
-<div class="heroact"><a class="btn primary" href="#guide">First steps</a><a class="btn ghost" href="#community">Find your community</a></div></div>
+<div class="heroact"><a class="btn primary" href="#guide">First steps</a><a class="btn ghost" href="#directory">Directory</a></div></div>
 <div class="tiles">
 {tile("#guide","book","t-green","Newcomer guide","Registration, permits, driving, childcare and everyday rules.")}
 {tile("#doctors","doc","t-red","Doctors",f"{ndoc} practices by specialty, plus {npharm} pharmacies.")}
@@ -151,13 +126,78 @@ page = f'''<!doctype html>
 {search("directory","Search stores, groups and offices")}{tools("directory")}
 <div class="acc timeline">{dirs}</div><p class="card none" hidden>Nothing found. Try another word.</p>
 <p class="note">Listings are not recommendations. Distances are approximate. Opening hours can change, so check before you go. Last checked {CHECKED}.</p>
-</div></section>
+</div></section>'''
+
+SITE = "https://ottobrunn.in"
+# id: (title, description)
+META = {
+ "home": ("New in Ottobrunn? A community guide (unofficial)", "Moving to Ottobrunn near Munich? First steps, doctors by specialty, hardware stores, a dog owner’s guide, clubs and expat groups. Unofficial community guide."),
+ "guide": ("Moving to Ottobrunn: a guide for newcomers", "Your first weeks in Ottobrunn: address registration, residence permits, health insurance, driving licence, childcare, quiet hours and waste."),
+ "doctors": ("Doctors in Ottobrunn by specialty, dentists and pharmacies", f"{ndoc} practices in Ottobrunn by specialty: family doctors, children’s doctors, dentists, eye doctors and more, plus pharmacies. Phone numbers and maps."),
+ "dogs": ("Getting a dog in Ottobrunn: dog tax, rules and vets", "How to get a dog in Ottobrunn: landlord permission, Bavarian breed rules, bringing a dog from abroad, dog tax rates, vets and dog schools."),
+ "directory": ("Ottobrunn directory: hardware stores, expat groups and clubs", "Hardware and DIY stores in and around Ottobrunn, expat groups, Indian associations in Munich, sports clubs, culture and offices."),
+}
+PARTS = {m[1]: m[0] for m in re.finditer(r'<section class="page" id="(\w+)">.*?</section>', sections, re.S)}
+assert list(PARTS) == list(META)
+def path(i): return "/" if i == "home" else f"/{i}/"
+OWNER = {x: pid for pid, body in PARTS.items() for x in re.findall(r'\bid="([\w-]+)"', body)}
+def target(x): return path(x) if x in PARTS else f"{path(OWNER[x])}#{x}"
+def links(text, pid):
+    # Links are written as #id in the content. Point each one at the page that holds it.
+    def fix(m):
+        x = m[1]
+        return m[0] if x == "main" or (x not in PARTS and OWNER[x] == pid) else f'href="{target(x)}"'
+    return re.sub(r'href="#(?!i-)([\w-]+)"', fix, text)
+# Addresses from when the site was a single page, such as /#doctors
+MOVED = {x: target(x) for x in OWNER if OWNER[x] != "home"}
+MOVED |= {"life": "/guide/", "india": target("associations")}
+
+def shell(pid, title, desc, body, extra=""):
+    text = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="theme-color" content="#8f181c">
+{extra}<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add('js');try{{var t=localStorage.getItem('ottobrunn-theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+<link rel="stylesheet" href="/style.css?v={ver}">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{sprite}</svg>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="#home" aria-label="Ottobrunn.in home"><img src="/logo.svg" alt="" width="42" height="42"><span class="wordmark"><span class="wm"><b>Ottobrunn</b><i>.in</i></span><small>Community guide · unofficial</small></span></a>
+<nav class="tabs" aria-label="Main">{tabs}</nav>
+<button type="button" id="theme" class="iconbtn" aria-label="Switch between light and dark">{ico("moon","moon")}{ico("sun","sun")}</button>
+</div></header>
+<main id="main" tabindex="-1">
+{body}
 </main>
 <footer><div class="wrap"><p>{DISC}</p><p>Information collected in December 2026 and may change. Please check with the organisation before relying on it.</p></div></footer>
 <nav class="bottom" aria-label="Main, mobile">{bottom}</nav>
-<script src="app.js?v={ver}" defer></script>
+<script src="/app.js?v={ver}" defer></script>
 </body>
 </html>
 '''
-(ROOT/"index.html").write_text(page, encoding="utf-8")
-print("built", len(page), "bytes;", ndoc, "practices,", npharm, "pharmacies,", nstore, "stores")
+    text = text.replace(f'data-tab="{pid}"', 'aria-current="page"')
+    return links(re.sub(r' data-tab="\w+"', "", text), pid)
+
+for pid, (title, desc) in META.items():
+    extra = f'<link rel="canonical" href="{SITE}{path(pid)}">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="Ottobrunn.in">\n<meta property="og:url" content="{SITE}{path(pid)}">\n<meta property="og:title" content="{e(title)}">\n<meta property="og:description" content="{e(desc)}">\n'
+    if pid == "home":
+        extra += f'<script>(function(m,h){{if(m.hasOwnProperty(h))location.replace(m[h])}})({json.dumps(MOVED)},location.hash.slice(1))</script>\n'
+    out = ROOT / path(pid).strip("/") / "index.html"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(shell(pid, title, desc, PARTS[pid], extra), encoding="utf-8")
+
+lost = '<section class="page"><div class="wrap"><div class="page-head"><h1>Page not found</h1><p class="lead">That address doesn’t exist. Try the menu, or go back to the start.</p></div><a class="btn primary" href="#home">Go to the home page</a></div></section>'
+(ROOT/"404.html").write_text(shell("404", "Page not found · Ottobrunn.in", "Page not found.", lost, '<meta name="robots" content="noindex">\n'), encoding="utf-8")
+today = datetime.date.today().isoformat()
+urls = "".join(f"  <url><loc>{SITE}{path(p)}</loc><lastmod>{today}</lastmod></url>\n" for p in META)
+(ROOT/"sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n', encoding="utf-8")
+(ROOT/"robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+print("built", len(META), "pages;", ndoc, "practices,", npharm, "pharmacies,", nstore, "stores")
