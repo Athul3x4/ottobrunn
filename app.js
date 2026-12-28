@@ -3,7 +3,7 @@
   const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
   const pages = $$('.page');
   // Links to the previous version of the site keep working.
-  const old = { top: 'home', life: 'guide', india: 'directory' };
+  const old = { top: 'home', life: 'guide', india: 'associations' };
 
   function route(first) {
     let id = decodeURIComponent(location.hash.slice(1)) || 'home';

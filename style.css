@@ -66,6 +66,7 @@ h2{font-size:1.1rem;line-height:1.3;margin:0}
 .btn.ghost{border-color:color-mix(in srgb,var(--brand-text) 35%,var(--line));background:var(--surface)}.btn.ghost:hover{background:var(--surface-2)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin-top:20px}
 .tile{display:flex;gap:14px;align-items:center;padding:18px;text-decoration:none;color:var(--text);transition:transform .15s,border-color .15s}
+.tiles>:last-child:nth-child(odd){grid-column:1/-1}
 .tile:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--brand) 40%,var(--line))}
 .badge-ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none}.badge-ico svg{width:23px;height:23px}
 .tile p{margin:2px 0 0;color:var(--muted);font-size:.94rem}

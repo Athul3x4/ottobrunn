@@ -11,6 +11,7 @@ ICONS = {
  "doc": '<path d="M12 5v14M5 12h14"/><rect x="2.5" y="2.5" width="19" height="19" rx="5"/>',
  "paw": '<ellipse cx="6" cy="11" rx="1.7" ry="2.3"/><ellipse cx="10" cy="6.5" rx="1.7" ry="2.5"/><ellipse cx="14.500" cy="6.500" rx="1.700" ry="2.500"/><ellipse cx="18.500" cy="11" rx="1.700" ry="2.300"/><path d="M12.200 12c-2.700 0-5.200 3-5.200 5.500 0 3 3 2.500 5.200 2.500s5.300.5 5.300-2.500c0-2.500-2.600-5.500-5.300-5.500z"/>',
  "list": '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.300-4.300"/>',
+ "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
  "people": '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4.300a4 4 0 0 1 0 7.400M18.500 14.500A7 7 0 0 1 22 21"/>',
  "tool": '<path d="M14.700 6.300a4 4 0 0 0-5.400 5.200L3 17.800V21h3.200l6.300-6.300a4 4 0 0 0 5.200-5.400L15 12l-3-3z"/>',
  "cal": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -35,7 +36,8 @@ def row(r, mapit=True):
     if re.search(r"\b\d{5} |Riemerling", addr):
         q = urllib.parse.quote_plus(f"{name}, {addr}")
         a += f'<a class="act" href="https://www.google.com/maps/search/?api=1&amp;query={q}" target="_blank" rel="noopener" aria-label="Map: {e(name)}">{ico("pin")}</a>'
-    if web: a += f'<a class="act" href="{e(web)}" target="_blank" rel="noopener" aria-label="Website: {e(name)}">{ico("globe")}</a>'
+    if web.startswith("mailto:"): a += f'<a class="act" href="{e(web)}" aria-label="Email {e(name)}">{ico("mail")}</a>'
+    elif web: a += f'<a class="act" href="{e(web)}" target="_blank" rel="noopener" aria-label="Website: {e(name)}">{ico("globe")}</a>'
     shown = addr.replace(", " + O, "")
     return (f'<li class="row"><div class="body"><h3>{e(name)}</h3><p>{e(shown)}'
             + (f' · <span class="tel">{e(phone)}</span>' if phone else "") + "</p>"
@@ -99,14 +101,15 @@ page = f'''<!doctype html>
 <div class="scene" aria-hidden="true"></div>
 <div class="wrap">
 <div class="hero"><div class="accent"></div><p class="hello">Servus and welcome</p>
-<h1>New in Ottobrunn? Start here.</h1>
-<p class="lead">Practical help for your first weeks and trusted places to turn to, until it feels like home.</p>
-<div class="heroact"><a class="btn primary" href="#guide">First steps</a><a class="btn ghost" href="#doctors">Find a doctor</a></div></div>
+<h1>Hello, expats of Ottobrunn!</h1>
+<p class="lead">New here or long settled, you’re among friends.</p>
+<div class="heroact"><a class="btn primary" href="#guide">First steps</a><a class="btn ghost" href="#community">Find your community</a></div></div>
 <div class="tiles">
 {tile("#guide","book","t-green","Newcomer guide","Registration, permits, driving, childcare and everyday rules.")}
 {tile("#doctors","doc","t-red","Doctors",f"{ndoc} practices by specialty, plus {npharm} pharmacies.")}
 {tile("#stores","tool","t-gold","Hardware stores",f"{nstore} places for tools, paint and plants, nearest first.")}
 {tile("#dogs","paw","t-green","Getting a dog","Seven steps, from your landlord to dog tax.")}
+{tile("#community","globe","t-gold","Expat community","International groups and associations in and around Munich.")}
 {tile("#clubs","people","t-red","Clubs","Sport, dance and volunteering. A good way to meet people.")}
 {tile(WASTE,"cal","t-gold","Waste calendar","Pick your street and see which bin goes out next.")}
 </div>
@@ -144,10 +147,10 @@ page = f'''<!doctype html>
 </div></section>
 
 <section class="page" id="directory"><div class="wrap">
-<div class="page-head"><h1>Directory</h1><p class="lead">Stores, clubs, culture and offices in and around Ottobrunn.</p></div>
-{search("directory","Search stores, clubs and offices")}{tools("directory")}
+<div class="page-head"><h1>Directory</h1><p class="lead">Stores, expat groups, clubs, culture and offices in and around Ottobrunn.</p></div>
+{search("directory","Search stores, groups and offices")}{tools("directory")}
 <div class="acc timeline">{dirs}</div><p class="card none" hidden>Nothing found. Try another word.</p>
-<p class="note">Distances are approximate. Opening hours can change, so check before you go. Last checked {CHECKED}.</p>
+<p class="note">Listings are not recommendations. Distances are approximate. Opening hours can change, so check before you go. Last checked {CHECKED}.</p>
 </div></section>
 </main>
 <footer><div class="wrap"><p>{DISC}</p><p>Information collected in December 2026 and may change. Please check with the organisation before relying on it.</p></div></footer>
