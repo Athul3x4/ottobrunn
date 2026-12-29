@@ -9,3 +9,4 @@ Do not edit the `.html` files by hand. `style.css` and `app.js` are plain files.
 Pushing to `main` publishes the site.
 
 `mch/index.html` is edited by hand: it forwards ottobrunn.in/mch to Munich Cyclists & Hikers.
+`28/index.html` is edited by hand: it forwards ottobrunn.in/28 to the 28 card game.
