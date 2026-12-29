@@ -291,6 +291,7 @@ DIRECTORY = [
   ("UP Families in Munich e.V.", "Uttar Pradesh community", "", "mailto:upfamilies@gmail.com", ""),
 ]),
 ("clubs", "🤝", "Clubs (Vereine)", "One of the best ways to meet people. Ask about trial sessions.", [
+  ("Munich Cyclists & Hikers", "Trips and plans for cycling and hiking around Munich", "", "https://ottobrunn.in/mch/", ""),
   ("TSV Ottobrunn", "Football, handball, basketball, judo, karate, athletics, gymnastics and more", "", "https://www.tsvottobrunn.de/", ""),
   ("Schwimmverein Ottobrunn", "Swimming", "", "https://svottobrunn.wordpress.com", ""),
   ("TSV Neubiberg-Ottobrunn Tennis", "Jahnstr. 12", "", "https://tennis.tsv-neubiberg.de/", ""),

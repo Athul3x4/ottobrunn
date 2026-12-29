@@ -86,6 +86,7 @@ sections = f'''<section class="page" id="home">
 {tile("#dogs","paw","t-green","Getting a dog","Seven steps, from your landlord to dog tax.")}
 {tile("#community","globe","t-gold","Expat community","International groups and associations in and around Munich.")}
 {tile("#clubs","people","t-red","Clubs","Sport, dance and volunteering. A good way to meet people.")}
+{tile("/mch/","people","t-green","Cyclists &amp; hikers","Join Munich Cyclists &amp; Hikers for trips and plans.")}
 {tile(WASTE,"cal","t-gold","Waste calendar","Pick your street and see which bin goes out next.")}
 </div>
 <div id="soon"><h2 class="label">Coming up</h2>
